@@ -2,14 +2,13 @@ package main
 
 import (
 	"context"
-	"log"
 	"os"
 	"path/filepath"
 	"strings"
 	"syscall"
 
 	"github.com/hanwen/go-fuse/v2/fs"
-	"github.com/hanwen/go-fuse/v2/fuse"
+	"github.com/olefine/kube-fs/api/external"
 )
 
 var files = map[string]string{
@@ -54,20 +53,29 @@ func (root *kubeLogsFs) OnAdd(ctx context.Context) {
 }
 
 func main() {
-	mntDir, _ := os.MkdirTemp("", "")
+	// mntDir, _ := os.MkdirTemp("", "")
 
-	root := &kubeLogsFs{}
+	// root := &kubeLogsFs{}
 
-	server, err := fs.Mount(mntDir, root, &fs.Options{
-		MountOptions: fuse.MountOptions{Debug: true},
-	})
+	// _, err := fs.Mount(mntDir, root, &fs.Options{
+	// 	MountOptions: fuse.MountOptions{Debug: true},
+	// })
 
-	if err != nil {
-		log.Panic(err)
+	// if err != nil {
+	// 	log.Panic(err)
+	// }
+
+	kubeConfigFolder := os.Getenv("KUBE_FS_KUBECONFIG_FOLDER")
+
+	if kubeConfigFolder == "" {
+		panic("No env(KUBE_FS_KUBECONFIG_FOLDER) set")
 	}
 
-	log.Printf("Mounted on %s", mntDir)
-	log.Printf("Unmount by calling 'fusermount -u %s'", mntDir)
+	client, err := external.New(kubeConfigFolder)
 
-	server.Wait()
+	if err != nil {
+		panic(err)
+	}
+
+	client.ListNamespaces()
 }
